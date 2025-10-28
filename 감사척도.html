@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>한국판 감사 성향 척도 (K-GQ-6)</title>
+    <!-- Tailwind CSS CDN 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Inter 폰트 적용 (Tailwind의 기본 sans-serif 스택에 포함되도록 노력) */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+        }
+        /* 라디오 버튼 선택 시 더 눈에 띄도록 스타일 추가 */
+        input[type="radio"]:checked + label {
+            background-color: #3b82f6; /* bg-blue-600 */
+            color: white;
+            border-color: #3b82f6; /* border-blue-600 */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <main class="bg-white p-6 sm:p-10 rounded-2xl shadow-xl w-full max-w-3xl">
+
+        <!-- 머리말 -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">한국판 감사 성향 척도 (K-GQ-6)</h1>
+            <p class="text-gray-600">지시사항: 다음 각 문항을 읽고, 자신에게 얼마나 해당하는지 가장 가까운 숫자에 표시해 주십시오.</p>
+        </div>
+
+        <!-- 척도 설명 -->
+        <div class="bg-gray-50 p-4 rounded-lg mb-8">
+            <h3 class="font-semibold text-lg text-gray-700 mb-2">평가 척도</h3>
+            <div class="grid grid-cols-3 sm:grid-cols-7 gap-2 text-center text-sm">
+                <span class="p-1"><strong>1</strong>: 전혀 그렇지 않다</span>
+                <span class="p-1"><strong>2</strong>: 그렇지 않다</span>
+                <span class="p-1"><strong>3</strong>: 약간 그렇지 않다</span>
+                <span class="p-1"><strong>4</strong>: 보통이다</span>
+                <span class="p-1"><strong>5</strong>: 약간 그렇다</span>
+                <span class="p-1"><strong>6</strong>: 그렇다</span>
+                <span class="p-1"><strong>7</strong>: 매우 그렇다</span>
+            </div>
+        </div>
+
+        <!-- 설문 폼 -->
+        <form id="kgq-form">
+            <div id="questions-container" class="space-y-8">
+                <!-- 질문은 JavaScript로 동적 생성됩니다 -->
+            </div>
+        </form>
+
+        <!-- 결과 표시 영역 -->
+        <div id="results-container" class="mt-10 p-6 bg-blue-50 border-l-4 border-blue-500 rounded-r-lg opacity-0 transition-opacity duration-500">
+            <h2 class="text-2xl font-semibold text-blue-800 mb-3">검사 결과</h2>
+            <p class="text-xl text-gray-700">
+                총점 (백분율): <span id="total-score" class="font-bold text-blue-700 text-3xl">0</span> %
+            </p>
+            <p class="text-xl text-gray-700 mt-2">
+                감사 성향: <span id="score-interpretation" class="font-bold text-blue-700">---</span>
+            </p>
+
+            <!-- '감사 충만 게이지' (기름통) 추가 -->
+            <div class="mt-6">
+                <label class="block text-lg font-medium text-gray-700 mb-2">감사 충만 게이지</label>
+                <!-- 기름통 컨테이너 -->
+                <div id="gratitude-tank-container" class="w-full bg-gray-200 rounded-lg overflow-hidden border border-gray-300 shadow-inner" style="height: 30px;">
+                    <!-- 채워지는 기름 (게이지 바) -->
+                    <div id="gratitude-tank-fill" 
+                         class="bg-gradient-to-r from-blue-400 to-blue-600 h-full rounded-lg transition-all duration-1000 ease-out flex items-center justify-center text-white text-sm font-bold" 
+                         style="width: 0%;">
+                        <!-- 퍼센트 텍스트는 JS로 추가 -->
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-sm text-gray-500 mt-4">*모든 문항에 응답해야 정확한 결과가 표시됩니다.</p>
+        </div>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const questions = [
+                { text: "나는 내 인생에서 감사할 일이 아주 많다.", reverse: false },
+                { text: "내가 감사함을 느끼는 것들을 모두 적는다면, 매우 긴 목록이 될 것이다.", reverse: false },
+                { text: "세상을 보면 감사할 만한 것이 별로 없다고 생각한다.", reverse: true },
+                { text: "나는 매우 다양한 사람들에게 감사함을 느낀다.", reverse: false },
+                { text: "나이가 들면서 나의 인생에 있었던 사람, 사건, 상황에 대해 더 감사할 수 있게 되었다.", reverse: false },
+                { text: "무언가 혹은 누군가에게 감사함을 느끼기까지 오랜 시간이 걸릴 수 있다.", reverse: true }
+            ];
+
+            const questionsContainer = document.getElementById('questions-container');
+            const form = document.getElementById('kgq-form');
+            const totalScoreEl = document.getElementById('total-score');
+            const interpretationEl = document.getElementById('score-interpretation');
+            const resultsContainer = document.getElementById('results-container');
+            const tankFillEl = document.getElementById('gratitude-tank-fill'); // 게이지 바 요소 추가
+
+            // 1. 질문 동적 생성
+            questions.forEach((q, index) => {
+                const questionIndex = index + 1;
+                
+                // 질문 항목 컨테이너
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'border border-gray-200 p-5 rounded-lg shadow-sm bg-white';
+
+                // 질문 텍스트 (라벨)
+                const label = document.createElement('label');
+                label.className = 'block text-lg font-medium text-gray-800';
+                label.textContent = `${questionIndex}. ${q.text}`;
+                if (q.reverse) {
+                    label.textContent += " (역채점)";
+                    label.classList.add('text-red-600'); // 역채점 문항 강조
+                }
+                itemDiv.appendChild(label);
+
+                // 7점 척도 라디오 버튼 컨테이너
+                const optionsDiv = document.createElement('div');
+                optionsDiv.className = 'flex flex-wrap justify-between items-center mt-4 gap-2';
+
+                for (let i = 1; i <= 7; i++) {
+                    const optionWrapper = document.createElement('div');
+                    optionWrapper.className = 'flex flex-col items-center';
+                    
+                    const input = document.createElement('input');
+                    input.type = 'radio';
+                    input.name = `q${questionIndex}`;
+                    input.value = i;
+                    input.id = `q${questionIndex}-o${i}`;
+                    input.className = 'hidden'; // 실제 라디오 버튼은 숨김
+                    input.required = true;
+
+                    const inputLabel = document.createElement('label');
+                    inputLabel.htmlFor = `q${questionIndex}-o${i}`;
+                    inputLabel.textContent = i;
+                    inputLabel.className = 'w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center rounded-full border-2 border-gray-300 text-gray-700 font-semibold cursor-pointer transition-all duration-200 hover:bg-gray-100';
+
+                    optionWrapper.appendChild(input);
+                    optionWrapper.appendChild(inputLabel);
+                    optionsDiv.appendChild(optionWrapper);
+                }
+
+                itemDiv.appendChild(optionsDiv);
+                questionsContainer.appendChild(itemDiv);
+            });
+
+            // 2. 폼 변경 시 점수 계산
+            form.addEventListener('change', calculateScore);
+
+            function calculateScore() {
+                let totalScore = 0;
+                let allAnswered = true;
+                const formData = new FormData(form);
+
+                for (let i = 0; i < questions.length; i++) {
+                    const questionIndex = i + 1;
+                    const value = formData.get(`q${questionIndex}`);
+
+                    if (value === null) {
+                        allAnswered = false;
+                        break; // 하나라도 응답 안 했으면 중단
+                    }
+
+                    let score = parseInt(value);
+                    
+                    // 역채점 문항 (3번, 6번) 처리
+                    if (questions[i].reverse) {
+                        score = 8 - score;
+                    }
+                    
+                    totalScore += score;
+                }
+
+                // 3. 결과 표시
+                if (allAnswered) {
+                    const maxScore = 42;
+                    const percentage = (totalScore / maxScore) * 100;
+                    const percentageText = percentage.toFixed(1); // 소수점 1자리
+
+                    totalScoreEl.textContent = percentageText; // 백분율 표시
+                    interpretationEl.textContent = getInterpretation(totalScore); // 해석은 기존 총점 기준
+                    resultsContainer.classList.remove('opacity-0'); // 결과창 보이기
+
+                    // "감사 충만 게이지" 업데이트
+                    tankFillEl.style.width = `${percentage}%`;
+                    
+                    // 게이지가 10% 이상일 때만 텍스트 표시 (너무 좁으면 깨짐 방지)
+                    if (percentage >= 10) {
+                        tankFillEl.textContent = `${percentageText}%`;
+                    } else {
+                        tankFillEl.textContent = '';
+                    }
+
+                } else {
+                    totalScoreEl.textContent = '0';
+                    interpretationEl.textContent = '---';
+                    resultsContainer.classList.add('opacity-0'); // 결과창 숨기기
+
+                    // "감사 충만 게이지" 리셋
+                    tankFillEl.style.width = '0%';
+                    tankFillEl.textContent = '';
+                }
+            }
+
+            // 4. 점수 해석 함수
+            function getInterpretation(score) {
+                if (score <= 12) {
+                    return "매우 낮은 감사 성향입니다. 일상에서 작은 기쁨을 찾는 연습이 필요할 수 있습니다.";
+                } else if (score <= 20) {
+                    return "다소 낮은 감사 성향입니다. 주변의 긍정적인 면들을 의식적으로 찾아보는 것이 도움이 될 수 있습니다.";
+                } else if (score <= 28) {
+                    return "평균적인 감사 성향입니다. 일상 속에서 감사함을 느끼는 순간들을 잘 유지하고 있습니다.";
+                } else if (score <= 36) {
+                    return "높은 감사 성향입니다. 삶의 많은 부분에서 감사함을 느끼며 긍정적인 태도를 가지고 있습니다.";
+                } else {
+                    return "매우 높은 감사 성향입니다. 세상을 긍정적으로 바라보며 풍부한 감사함을 경험하고 있습니다.";
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+
+
